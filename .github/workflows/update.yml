@@ -1,33 +1,49 @@
-name: Vless Auto Update
+
+name: VLESS + Hysteria2 Update
 
 on:
-  schedule:
-    - cron: '*/15 * * 1 1'
   workflow_dispatch:
+
+  schedule:
+    - cron: "*/30 * * * *"
 
 permissions:
   contents: read
 
+concurrency:
+  group: vpn-config-update
+  cancel-in-progress: false
+
 jobs:
-  build:
+  update:
+    name: Update Ideone and Gist
     runs-on: ubuntu-latest
+
     timeout-minutes: 15
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
+          cache: pip
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install requests urllib3
+          pip install requests urllib3 tzdata
 
-      - name: Run script
+      - name: Run updater
         env:
+          IDEONE_ID: ${{ secrets.IDEONE_ID }}
+          IDEONE_AUTOLOGIN: ${{ secrets.IDEONE_AUTOLOGIN }}
+          IDEONE_USERNAME: ${{ secrets.IDEONE_USERNAME }}
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
-        run: python parser.py
+          GIST_ID: ${{ secrets.GIST_ID }}
+
+          PYTHONUNBUFFERED: "1"
+
+        run: python main.py
